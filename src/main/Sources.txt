@@ -1,0 +1,4 @@
+https://www.youtube.com/watch?v=XE4VP_8Y0BU quicksort
+https://www.w3schools.com/dsa/dsa_algo_quicksort.php
+https://en.wikipedia.org/wiki/Quicksort
+https://dev.to/takatws/mode-mean-median-using-user-defined-function-in-java-4p33 median
