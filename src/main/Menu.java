@@ -1,8 +1,11 @@
 package main;
 
+import javax.naming.directory.SearchResult;
 import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class Menu {
     private final Map<String, Runnable> menuActions = new HashMap<>();
@@ -35,6 +38,8 @@ public class Menu {
                 InsertionSort::iterativeInsertion));
         menuActions.put("s", this::changeInput);
         menuActions.put("2", this::runBenchmark);
+        menuActions.put("3", this::benchmarkBinarySearch);
+        menuActions.put("4", this::doBinarySearch);
     }
 
     public void run() {
@@ -55,7 +60,9 @@ public class Menu {
         System.out.println("""
                  -------------------
                 | 1) Check if random numbers are loaded (prints first number = 52)
-                | 2) Run a benchmark (choose iteration amount)
+                | 2) Run a benchmark of sorting algorithms
+                | 3) Run a benchmark of binary search algorithm (choose iteration amount)
+                | 4) Check if the list has a specific number in it (input number)
                 | m) Print menu
                 | d) Print debugging menu
                 | qQ) Quit
@@ -87,6 +94,7 @@ public class Menu {
     public void changeInput() {
         System.out.println("Enter new input: ");
         this.input = (int)scanner.nextInt();
+        scanner.nextLine();
     }
 
     public void runSort(String name, Consumer<int[]> sortFunc) {
@@ -252,4 +260,70 @@ public class Menu {
         }
         return true;
     }
+
+    private void doBinarySearch() {
+        System.out.println("Enter number:");
+        int x = scanner.nextInt();
+        scanner.nextLine();
+        int[] copy = Arrays.copyOf(randList, randList.length);
+        int end = copy.length-1;
+        System.out.println("Sorting list...");
+        QuickSort.iterativeMedianOfThree(copy, 0, end);
+        System.out.println("Sorted!");
+        boolean bool = false;
+        System.out.println("Beginning binary search for " + x + "...");
+        Long start = System.nanoTime();
+        bool = BinarySearch.binarySearch(copy, 0, end, x);
+        Long finish = System.nanoTime();
+        System.out.println(BinarySearch.boolToString(bool, x));
+        System.out.printf("Time taken: %.2f ms%n", (finish - start) / 1_000_000.0);
+    }
+
+    private void benchmarkBinarySearch() {
+        System.out.println("Enter amount of iterations:");
+        int iterations = scanner.nextInt();
+        scanner.nextLine();
+        int[] copy = Arrays.copyOf(randList, randList.length);
+        int end = copy.length-1;
+        System.out.println("Sorting list...");
+        QuickSort.iterativeMedianOfThree(copy, 0, end);
+        System.out.println("Sorted!");
+        Random rand = new Random();
+        System.out.println("Running " + iterations + " binary search operations...");
+
+        var results = IntStream.range(0, iterations)
+                .mapToObj(i -> {
+                    int searchValue = rand.nextInt(100);
+                    long startTime = System.nanoTime();
+                    boolean found = BinarySearch.binarySearch(copy, 0, copy.length-1, searchValue);
+                    long endTime = System.nanoTime();
+                    return new SearchResult(endTime - startTime, found);
+                })
+                .collect(Collectors.toList());
+
+        long totalTime = results.stream()
+                .mapToLong(r -> r.time)
+                .count();
+
+        long foundCount = results.stream()
+                .filter(r -> r.found)
+                .count();
+
+        double avgTimeNs = results.stream()
+                .mapToLong(r -> r.time)
+                .average()
+                .orElse(0.0);
+
+        double avgTimeMs = avgTimeNs / 1_000_000.0;
+
+        System.out.println("\n=== Benchmark Results ===");
+        System.out.println("Total iterations: " + iterations);
+        System.out.println("Numbers found: " + foundCount);
+        System.out.println("Numbers not found: " + (iterations - foundCount));
+        System.out.println("Average time per search: " + String.format("%.4f", avgTimeNs) + " ns");
+        System.out.println("Average time per search: " + String.format("%.6f", avgTimeMs) + " ms");
+        System.out.println("Total time: " + String.format("%.4f", totalTime / 1_000_000.0) + " ms");
+    }
+
+    record SearchResult(long time, boolean found) {}
 }
